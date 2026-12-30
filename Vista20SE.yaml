@@ -1,0 +1,211 @@
+# For documentation see the project at https://github.com/Dilbert66/esphome-vista20SE
+substitutions:
+  name: "vista20se" # unique network name
+  friendlyName: "Vista20SE" # name of the device in Home Assistant
+  panelId: "Vista20SE" # name of the panel component, for use in lambdas
+
+external_components:
+  - source: github://Dilbert66/esphome-vista20SE@main
+  #- source: my_components # uncomment to use a local copy of the components directory
+    components: [vista20se]
+    refresh: 10min
+
+vista20se:
+  id: $panelId
+  accesscode: !secret access_code # 4 digits in quotes. Used for arming when quickarm is off
+  quickarm: false # true: arm with # instead of the access code
+  #require_disarm_code: false # disarm with the access code above if no code is given. This is less secure
+
+  ## ESP32
+  rxpin: 22 # data from the panel (yellow line)
+  txpin: 21 # data to the panel (green line)
+  monitorpin: 18 # data from other devices such as RF receivers and expanders (green line). -1 to disable
+  ## ESP8266
+  #rxpin: 5
+  #txpin: 4
+  #monitorpin: 14
+
+  ## Only for the circuit with transistors
+  #invert_rx: false
+  #invert_mon: false
+  #input_mode_rx: INPUT_PULLUP
+  #input_mode_mon: INPUT_PULLUP
+
+  # Your RF devices, to get their open, close and low battery immediately. This needs the monitor pin.
+  # Format: serial:loop:zone, separated by commas. Most devices use loop 1, but for example the 5816 uses loop 2.
+  #rfseriallookup: "0123456:1:18,0123457:2:19"
+
+  expanderaddr1: 0 # 1: act as a zone expander (4219/4229) for zones 10 to 17. Only if you don't have a real one
+  lrrsupervisor: false # true: act as a long range radio, to get its messages. Only if you don't have a real one
+  ttl: 30000 # ms after which a zone is closed when the panel stops to report it
+  vistadebuglevel: 1 # 0: off, 1: panel messages, 2: also other devices, 3: also the keys that are sent (shows codes)
+
+  ## Only if the display of your panel is not in English. Look at the messages in the log for the words.
+  #fault_text: "FAULT"
+  #bypas_text: "BYPAS"
+  #alarm_text: "ALARM"
+  #hitstar_text: "to show"
+
+esphome:
+  name: $name
+  friendly_name: $friendlyName
+
+esp32:
+  board: nodemcu-32s
+  framework:
+    type: esp-idf
+
+#esp8266:
+#  board: nodemcuv2
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: $name
+    password: !secret wifi_password
+
+logger:
+  level: DEBUG
+
+api:
+  encryption:
+    key: !secret encryption_key
+  custom_services: true # needed for the alarm_... actions
+
+## Without Home Assistant: remove the api section and use MQTT. See the README for the commands.
+#mqtt:
+#  broker: 192.168.1.2
+#  username: !secret mqtt_username
+#  password: !secret mqtt_password
+
+ota:
+  platform: esphome
+  password: !secret ota_password
+
+safe_mode:
+
+# The id of each sensor tells what it shows. If you want another id, set id_code instead: "id_code: z1".
+# Remove what you don't need, and add your own zones.
+binary_sensor:
+  ### zones: z + zone number ###
+  - platform: vista20se
+    id: z1
+    name: "Front door"
+    device_class: door
+  - platform: vista20se
+    id: z2
+    name: "Garage door"
+    device_class: door
+  - platform: vista20se
+    id: z3
+    name: "Back door"
+    device_class: door
+  - platform: vista20se
+    id: z4
+    name: "Living room window"
+    device_class: window
+  - platform: vista20se
+    id: z10
+    name: "Zone 10"
+    device_class: window
+
+  ### status lights ###
+  - platform: vista20se
+    id: rdy_1
+    name: "Ready"
+  - platform: vista20se
+    id: arm_1
+    name: "Armed"
+  - platform: vista20se
+    id: arma_1
+    name: "Armed away"
+  - platform: vista20se
+    id: arms_1
+    name: "Armed stay"
+  - platform: vista20se
+    id: armn_1
+    name: "Armed night"
+  - platform: vista20se
+    id: armi_1
+    name: "Armed instant"
+  - platform: vista20se
+    id: alm_1
+    name: "Alarm"
+  - platform: vista20se
+    id: fire_1
+    name: "Fire"
+    device_class: smoke
+  - platform: vista20se
+    id: byp_1
+    name: "Bypass"
+  - platform: vista20se
+    id: chm_1
+    name: "Chime"
+  - platform: vista20se
+    id: trbl_1
+    name: "Trouble"
+    device_class: problem
+  - platform: vista20se
+    id: ac
+    name: "AC"
+    device_class: plug
+  - platform: vista20se
+    id: bat
+    name: "Battery"
+    device_class: battery
+
+  ### relays: r + address + channel ###
+  #- platform: vista20se
+  #  id: r11
+  #  name: "Relay 1"
+
+  ### Example of a GPIO pin that sets zone 10 of the emulated zone expander. This needs expanderaddr1: 1 ###
+  #- platform: gpio
+  #  pin: GPIO25
+  #  id: pin25
+  #  on_state:
+  #    - lambda: id($panelId).set_zone_fault(10, x);
+
+text_sensor:
+  - platform: vista20se
+    id: ss_1
+    name: "System status"
+    icon: "mdi:shield"
+  - platform: vista20se
+    id: ln1_1
+    name: "Line 1"
+  - platform: vista20se
+    id: ln2_1
+    name: "Line 2"
+  - platform: vista20se
+    id: bp_1
+    name: "Beeps"
+  - platform: vista20se
+    id: zs
+    name: "Zone status"
+  - platform: vista20se
+    id: lrr
+    name: "LRR message"
+    icon: "mdi:alert-box"
+  - platform: vista20se
+    id: rf
+    name: "RF message"
+    icon: "mdi:alert-box"
+  # A zone can also have a text sensor: O = open, C = closed, with B = bypassed or A = alarm before it
+  #- platform: vista20se
+  #  id: z1_text
+  #  id_code: z1
+  #  name: "Front door status"
+
+switch:
+  - platform: template
+    name: "Panel connection"
+    lambda: return id($panelId).connected();
+    icon: "mdi:shield-link-variant"
+    turn_on_action:
+      - switch.turn_on: restart_switch
+    turn_off_action:
+      - lambda: id($panelId).stop();
+  - platform: restart
+    id: restart_switch
