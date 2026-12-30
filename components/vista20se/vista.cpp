@@ -839,13 +839,18 @@ bool Vista::handle()
     return true;
   }
 
-  // unknown
+  // Phone module (4285/4286) command. Sent when its access code is set in *28, e.g.:
+  //   F8 20 30 C0 00 F8
+  //   F8 20 20 80 48
+  // The upper half of the 3rd byte is the number of bytes that follow, including the checksum
   if (x == 0xF8)
   {
     vistaSerial->setBaud(4800);
-    readChars(6, _cbuf, &gidx);
+    readChars(2, _cbuf, &gidx);  // header and len byte
+    const int len = (uint8_t) _cbuf[2] >> 4;
+    readChars(len, _cbuf, &gidx);
     keepCmd(8);
-    _newCmd = validChksum(_cbuf, 0, gidx);
+    _newCmd = len > 0 && gidx == len + 3 && validChksum(_cbuf, 0, gidx);
     if (!_newCmd)
       _cbuf[12] = 0x77;
     pushCmdQueueItem(_newCmd ? gidx : 13);
