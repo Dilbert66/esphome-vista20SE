@@ -19,6 +19,7 @@ it uses.
 - Status of the panel: ready, armed, alarm, fire, trouble, AC and battery
 - The text on the keypad display, and the event reports for the monitoring station
 - Arm, disarm and send keys
+- A [web page](#web-page) with a keypad, also without Home Assistant
 - Immediate updates from RF devices, zone expanders and relays
 - Can act as a zone expander, to add 8 zones that you control from Home Assistant or from the pins of the board
 
@@ -216,6 +217,21 @@ data:
 
 For a keypad on your dashboard, use `alarm-keypad-card.js` from
 [esphome-vistaECP](https://github.com/Dilbert66/esphome-vistaECP/tree/master/ha_cards).
+
+### Web page
+
+The device can also show a keypad and all sensors on its own web page, without Home Assistant. This uses the
+[`web_keypad`](https://github.com/Dilbert66/esphome-components#web-keypad) component. In [`Vista20SE.yaml`](Vista20SE.yaml), remove the `#`
+in front of the lines of `web_keypad:` and of its source under `external_components:`. Then add `web_username` and
+`web_password` to your secrets. The page is at `http://` followed by the IP address of the device.
+
+The AWAY, STAY and NIGHT buttons must be held for 2 seconds. They arm with `accesscode`, or with `#` if `quickarm` is on.
+To disarm, enter your code and `1`.
+
+Without Home Assistant, also remove the `api:` section. Otherwise the device restarts every 15 minutes, because nothing
+connects to it.
+
+The page is for your local network only. Don't open it to the internet.
 
 ### MQTT
 

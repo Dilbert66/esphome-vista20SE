@@ -9,6 +9,10 @@ external_components:
   #- source: my_components # uncomment to use a local copy of the components directory
     components: [vista20se]
     refresh: 10min
+  ## Only for the web page, see web_keypad below
+  #- source: github://Dilbert66/esphome-components@main
+  #  components: [web_keypad, mg_lib]
+  #  refresh: 10min
 
 vista20se:
   id: $panelId
@@ -84,6 +88,16 @@ ota:
   password: !secret ota_password
 
 safe_mode:
+
+## Optional: a web page with a keypad and all sensors, see "Web page" in the README. Remove the # to use it.
+#web_keypad:
+#  port: 80
+#  auth:
+#    username: !secret web_username
+#    password: !secret web_password # at least 8 characters
+#    encryption: true
+#  config_url: https://dilbert66.github.io/config_files/config_vista20se.yml
+#  js_url: https://dilbert66.github.io/js_files/www_v3.js
 
 # The id of each sensor tells what it shows. If you want another id, set id_code instead: "id_code: z1".
 # Remove what you don't need, and add your own zones.

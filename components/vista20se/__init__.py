@@ -18,6 +18,8 @@ AUTO_LOAD = ["binary_sensor", "text_sensor"]
 
 component_ns = cg.esphome_ns.namespace("alarm_panel")
 AlarmComponent = component_ns.class_("Vista20SEPanel", cg.PollingComponent)
+web_keypad_ns = cg.esphome_ns.namespace("web_keypad")
+WebKeypad = web_keypad_ns.class_("WebServer", cg.Component)
 
 CONF_ACCESSCODE = "accesscode"
 CONF_ALARM_ID = "alarm_id"
@@ -38,9 +40,13 @@ CONF_QUICKARM = "quickarm"
 CONF_REQUIRE_DISARM_CODE = "require_disarm_code"
 CONF_RFSERIAL = "rfseriallookup"
 CONF_RXPIN = "rxpin"
+CONF_SORTING_GROUP_ID = "sorting_group_id"
+CONF_SORTING_WEIGHT = "sorting_weight"
 CONF_TTL = "ttl"
 CONF_TXPIN = "txpin"
 CONF_TYPE_ID = "id_code"
+CONF_WEB_KEYPAD = "web_keypad"
+CONF_WEB_KEYPAD_ID = "web_keypad_id"
 
 # In the order of the enums Light and Text in vista20se.h
 LIGHTS = [
@@ -170,6 +176,23 @@ def _final_validate(config):
 FINAL_VALIDATE_SCHEMA = _final_validate
 
 
+# Position on the page of web_keypad, the same options as for the other panel components
+WEBKEYPAD_SORTING_SCHEMA = cv.Schema(
+    {
+        cv.Optional(CONF_WEB_KEYPAD): cv.All(
+            cv.requires_component("web_keypad"),
+            cv.Schema(
+                {
+                    cv.OnlyWith(CONF_WEB_KEYPAD_ID, "web_keypad"): cv.use_id(WebKeypad),
+                    cv.Optional(CONF_SORTING_WEIGHT): cv.float_,
+                    cv.Optional(CONF_SORTING_GROUP_ID): cv.use_id(cg.int_),
+                }
+            ),
+        )
+    }
+)
+
+
 def alarm_sensor_schema(is_binary_sensor):
     """Options that the binary and text sensors of the panel have in common."""
     return cv.Schema(
@@ -177,7 +200,7 @@ def alarm_sensor_schema(is_binary_sensor):
             cv.GenerateID(CONF_ALARM_ID): cv.use_id(AlarmComponent),
             cv.Optional(CONF_TYPE_ID): _validate_id_code(is_binary_sensor),
         }
-    )
+    ).extend(WEBKEYPAD_SORTING_SCHEMA)
 
 
 def _validate_id_code(is_binary_sensor):
@@ -224,6 +247,13 @@ async def register_alarm_sensor(var, config, is_binary_sensor):
     else:
         match = re.fullmatch(RELAY_ID, code)
         cg.add(paren.add_relay_sensor(int(match[1]), int(match[2]), var))
+    if "web_keypad" in CORE.loaded_integrations:
+        # Its keypad finds the sensors by these codes
+        cg.add(paren.add_id_code(var, code))
+    if web_keypad_config := config.get(CONF_WEB_KEYPAD):
+        from esphome.components import web_keypad
+
+        await web_keypad.add_entity_config(var, web_keypad_config)
 
 
 async def to_code(config):
@@ -232,6 +262,8 @@ async def to_code(config):
 
         # Its header is included by ECPSoftwareSerial.h
         include_builtin_idf_component("esp_driver_gptimer")
+
+    cg.add_define("USE_VISTA20SE_PANEL")
 
     var = cg.new_Pvariable(config[CONF_ID])
     cg.add(var.set_pins(config[CONF_RXPIN], config[CONF_TXPIN], config[CONF_MONITORPIN]))

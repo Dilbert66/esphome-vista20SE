@@ -65,6 +65,8 @@ class Vista20SEPanel : public PollingComponent
 #endif
 {
  public:
+  Vista20SEPanel();
+
   // --- Configuration, called by the generated code with the values from the yaml ---
 
   void set_pins(int rx, int tx, int monitor)
@@ -114,6 +116,9 @@ class Vista20SEPanel : public PollingComponent
   void set_zone_sensor(uint8_t zone, binary_sensor::BinarySensor *sensor) { zones_[zone].binarySensor = sensor; }
   void set_text_sensor(uint8_t text, text_sensor::TextSensor *sensor) { texts_[text].sensor = sensor; }
   void set_zone_text_sensor(uint8_t zone, text_sensor::TextSensor *sensor) { zones_[zone].textSensor = sensor; }
+  // Only called when web_keypad is used, see get_id_type()
+  void add_id_code(const EntityBase *sensor, const char *code) { idCodes_.push_back({sensor, code}); }
+  const char *get_id_code(const EntityBase *sensor) const;
 
   // --- Lifecycle ---
 
@@ -155,6 +160,11 @@ class Vista20SEPanel : public PollingComponent
     uint8_t addr;
     uint8_t channel;
     binary_sensor::BinarySensor *sensor;
+  };
+  struct IdCode
+  {
+    const EntityBase *sensor;
+    const char *code;
   };
   struct RfDevice
   {
@@ -216,12 +226,18 @@ class Vista20SEPanel : public PollingComponent
   Zone zones_[MAX_ZONE + 1];
   std::vector<RelayOutput> relays_;
   std::vector<RfDevice> rfDevices_;
+  std::vector<IdCode> idCodes_;
 
   uint32_t alarmTime_{0}, batteryTime_{0};  // when the panel last reported these
   bool alarm_{false}, battery_{false};
   uint32_t lastDataTime_{0};
   uint32_t lostDataLogTime_{0}, loggedMessages_{0}, loggedParityErrors_{0};
 };
+
+// For web_keypad, which uses the same names for all panel components
+extern Vista20SEPanel *alarmPanelPtr;
+// The id code of the given sensor, or "" if it is not one of ours or there is no panel yet
+const char *get_id_type(const EntityBase *entity);
 
 }  // namespace alarm_panel
 }  // namespace esphome

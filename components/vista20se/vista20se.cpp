@@ -41,6 +41,25 @@ static const char *const STATE_NOT_READY = "unavailable";
 // Setup and shutdown
 // ===================================================================================================
 
+Vista20SEPanel *alarmPanelPtr = nullptr;
+
+const char *get_id_type(const EntityBase *entity)
+{
+  return alarmPanelPtr != nullptr ? alarmPanelPtr->get_id_code(entity) : "";
+}
+
+Vista20SEPanel::Vista20SEPanel() { alarmPanelPtr = this; }
+
+const char *Vista20SEPanel::get_id_code(const EntityBase *sensor) const
+{
+  for (const auto &id : idCodes_)
+  {
+    if (id.sensor == sensor)
+      return id.code;
+  }
+  return "";
+}
+
 void Vista20SEPanel::setup()
 {
 #ifdef USE_API_CUSTOM_SERVICES
