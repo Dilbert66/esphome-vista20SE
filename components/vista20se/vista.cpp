@@ -459,8 +459,9 @@ void IRAM_ATTR Vista::rxHandleISR()
       if (low > 9000)
       {
         _syncTime = micros();
-        // Ask the panel to read a pending expander fault
-        if (_rxState == sSyncLow && _inFaultIdx != _outFaultIdx)
+        // Ask the panel to read a pending expander fault. load(), because the compiler can put the function that
+        // converts an atomic variable in flash, which an interrupt can't use while the flash is being written.
+        if (_rxState == sSyncLow && _inFaultIdx.load() != _outFaultIdx.load())
           vistaSerial->write(0xFF ^ (0x01 << EXPANDER_ADDR), false, 4800);
         _rxState = sSyncHigh;
         _markPulse = 2;
